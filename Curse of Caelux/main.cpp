@@ -3,9 +3,12 @@
 
 #include "map generation.h"
 int tileWidth;
+bool open = true;
 
 //gifs
+#include <fstream>
 #include <vector>
+#define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
 //imGUI
@@ -30,6 +33,70 @@ static void CleanupDeviceD3D();
 static void CreateRenderTarget();
 static void CleanupRenderTarget();
 static LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+void RenderGIFAnimation(float deltaTime);
+void LoadGIF(ID3D11Device* device, const unsigned char* gif_data, size_t gif_size);
+ID3D11ShaderResourceView* CreateTextureFromMemory(ID3D11Device* device, unsigned char* data, int width, int height);
+
+void loadTerrainImg(auto type, int num) {
+    LoadGIF(g_pd3dDevice, type.data(), type.size());
+
+    //create ImGUI frame
+    ImGui_ImplDX11_NewFrame();
+    ImGui_ImplWin32_NewFrame();
+    ImGui::NewFrame();
+
+    //EVERYTHING GOES HERE
+
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+
+    for (int i = 0; i < 10; i++) {
+        for (int j = 0; j < 18; j++) {
+            if (terrain[i][j] == num) {
+                std::string title = std::to_string(i) + ", " + std::to_string(j);
+                std::string text = std::to_string(terrain[i][j]);
+
+                ImGui::SetNextWindowSize(ImVec2(tileWidth, tileWidth));
+                ImGui::SetNextWindowPos(ImVec2(tileWidth*j, tileWidth*i));
+                ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar);
+
+                ImGui::Text(text.c_str());
+
+                if (!type.empty()) {
+                    RenderGIFAnimation(ImGui::GetIO().DeltaTime);
+                }
+
+                ImGui::End();
+            }
+        }
+    }
+    ImGui::PopStyleVar(2);
+
+    //Renders
+    ImGui::Render();
+}
+
+std::vector<unsigned char> ReadGifBytes(const char* filePath) {
+    std::ifstream file(filePath, std::ios::binary | std::ios::ate);
+    if (!file) {
+        return {};
+    }
+
+    std::streamsize size = file.tellg();
+    if (size <= 0) {
+        return {};
+    }
+
+    std::vector<unsigned char> bytes(static_cast<size_t>(size));
+    file.seekg(0, std::ios::beg);
+    if (!file.read(reinterpret_cast<char*>(bytes.data()), size)) {
+        return {};
+    }
+
+    return bytes;
+}
 
 int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
 {
@@ -69,15 +136,13 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
 
-
-
-    LoadGIF(g_pd3dDevice, gif_data1, gif_size1);
-
     bool done = false;
-    bool open = true;
-    bool checkbox = false;
     generateMap();
-    //int terrain[10][18] = { {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17},{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 } };
+
+    auto path = ReadGifBytes("Path.gif");
+    auto forest = ReadGifBytes("Forest.gif");
+    auto rock = ReadGifBytes("Rock.gif");
+    auto grass = ReadGifBytes("Grass.gif");
 
     while (!done)
     {
@@ -92,30 +157,30 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
         if (done)
             break;
 
-        //create ImGUI frame
-        ImGui_ImplDX11_NewFrame();
-        ImGui_ImplWin32_NewFrame();
-        ImGui::NewFrame();
-
-        //EVERYTHING GOES HERE
         tileWidth = io.DisplaySize.x / 18;
-        for (int i = 0; i < 10; i++) {
-            for (int j = 0; j < 18; j++){
-                std::string title = std::to_string(i) + ", " + std::to_string(j);
-                std::string type = std::to_string(terrain[i][j]);
+
+        ////create ImGUI frame
+        //ImGui_ImplDX11_NewFrame();
+        //ImGui_ImplWin32_NewFrame();
+        //ImGui::NewFrame();
+
+        ////EVERYTHING GOES HERE
+        //tileWidth = io.DisplaySize.x / 18;
 
 
-                ImGui::SetNextWindowSize(ImVec2(tileWidth, tileWidth));
-                ImGui::SetNextWindowPos(ImVec2(tileWidth*j, tileWidth*i));
-                ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize);
-                //RenderGIFAnimation(ImGui::GetIO().DeltaTime);
-                ImGui::Text(type.c_str());
-                ImGui::End();
-            }
-        }
+        //ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        //ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 
-        //Renders
-        ImGui::Render();
+        loadTerrainImg(grass, 0);
+        loadTerrainImg(path, 1);
+        //loadTerrainImg(forest, 2);
+        //loadTerrainImg(rock, 3);
+
+        
+        //ImGui::PopStyleVar(2);
+
+        ////Renders
+        //ImGui::Render();
 
         const float clear_color[4] = { 0.08f, 0.08f, 0.10f, 1.0f };
         g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, nullptr);
@@ -289,5 +354,5 @@ void RenderGIFAnimation(float deltaTime) {
         currentFrame = (currentFrame + 1) % gifFrames.size();
     }
 
-    ImGui::Image((void*)gifFrames[currentFrame].texture, ImVec2(128, 128));
+    ImGui::Image((void*)gifFrames[currentFrame].texture, ImVec2(tileWidth, tileWidth));
 }

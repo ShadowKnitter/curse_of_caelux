@@ -1,5 +1,5 @@
 /* stb_image - v2.34 - public domain image loader - http://nothings.org/stb
-                                  no warranty implied; use at your own riskvdf
+                                  no warranty implied; use at your own risk
 
    == SECURITY NOTE ==
 
