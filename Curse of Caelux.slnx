@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Curse of Caelux/Curse of Caelux.vcxproj" />
+  <Project Path="Curse of Caelux/Curse of Caelux.vcxproj" Id="03c0e612-eb99-4bab-828c-d09943a96c37" />
 </Solution>
