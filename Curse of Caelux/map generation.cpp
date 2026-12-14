@@ -11,9 +11,8 @@ int terrain[10][18]; //{ { 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2
 std::random_device rd;
 std::mt19937 gen(rd());
 
-std::uniform_int_distribution<> pathRow(0, 9);
-std::uniform_int_distribution<> row(0, 9);
-std::uniform_int_distribution<> col(0, 17);
+std::uniform_int_distribution<> row(0, 8);
+std::uniform_int_distribution<> col(0, 16);
 std::uniform_int_distribution<> terrainNum(2, 5);
 std::uniform_int_distribution<> direction(0, 10);
 std::uniform_int_distribution<> grow(0, 3);
@@ -46,7 +45,7 @@ void generateTerrain(int type){
                 break;
             case 1:
                 currentRow++;
-                if(currentRow>10){
+                if(currentRow>8){
                     currentRow--;
                 }
                 break;
@@ -58,27 +57,33 @@ void generateTerrain(int type){
                 break;
             case 3:
                 currentCol++;
-                if(currentCol<17){
+                if(currentCol>16){
                     currentCol--;
                 }
                 break;
             }
-            //if(terrain[currentRow][currentCol] != 0){
-            //    j--;
-            //}
+            if(terrain[currentRow][currentCol] != 0){
+                j--;
+            }
             if(terrain[currentRow][currentCol] != 0 && (terrain[currentRow-1][currentCol]!=0 || currentRow-1<0) && (terrain[currentRow+1][currentCol]!=0 || currentRow+1>9) && (terrain[currentRow][currentCol-1]!=0 || currentCol-1<0) && (terrain[currentRow][currentCol+1]!=0 || currentCol+1>17)){
                 j=forestSize;
             }
             terrain[currentRow][currentCol] = type;
+            terrain[currentRow+1][currentCol] = type;
+            terrain[currentRow][currentCol+1] = type;
+            terrain[currentRow+1][currentCol+1] = type;
         }
     }
 }
 
 void generatePath(){
-    int currentRow = pathRow(gen);
+    int currentRow = row(gen);
     int currentCol = 0;
 
     terrain[currentRow][currentCol] = 1;
+    terrain[currentRow + 1][currentCol] = 1;
+    terrain[currentRow][currentCol + 1] = 1;
+    terrain[currentRow + 1][currentCol + 1] = 1;
 
     while(currentCol < 16){
         switch(direction(gen)){
@@ -104,9 +109,9 @@ void generatePath(){
         }
         
         terrain[currentRow][currentCol] = 1;
-        terrain[currentRow-1][currentCol] = 1;
+        terrain[currentRow+1][currentCol] = 1;
         terrain[currentRow][currentCol+1] = 1;
-        terrain[currentRow-1][currentCol+1] = 1;
+        terrain[currentRow+1][currentCol+1] = 1;
     }
 }
 

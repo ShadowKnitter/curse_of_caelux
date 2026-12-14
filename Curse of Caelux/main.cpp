@@ -78,7 +78,26 @@ GIFAnimation pathBottomLeft;
 GIFAnimation pathBottomRight;
 
 GIFAnimation forest;
+
 GIFAnimation rock;
+GIFAnimation rockUp;
+GIFAnimation rockLeft;
+GIFAnimation rockRight;
+GIFAnimation rockDown;
+GIFAnimation rockUpLeft;
+GIFAnimation rockUpRight;
+GIFAnimation rockLeftDown;
+GIFAnimation rockRightDown;
+GIFAnimation rockTopLeft;
+GIFAnimation rockTopRight;
+GIFAnimation rockBottomLeft;
+GIFAnimation rockBottomRight;
+GIFAnimation rockUpLeftRight;
+GIFAnimation rockUpLeftDown;
+GIFAnimation rockUpRightDown;
+GIFAnimation rockLeftRightDown;
+GIFAnimation rockUpLeftRightDown;
+
 
 std::unordered_map<std::string, const GIFAnimation*> terrainAnims = {
 { "grass", &grass },
@@ -98,7 +117,25 @@ std::unordered_map<std::string, const GIFAnimation*> terrainAnims = {
 { "pathBottomRight", &pathBottomRight },
 
 { "forest", &forest },
-{ "rock", &rock }
+
+{ "rock", &rock },
+{ "rockUp", &rockUp },
+{ "rockLeft", &rockLeft },
+{ "rockRight", &rockRight },
+{ "rockDown", &rockDown },
+{ "rockUpLeft", &rockUpLeft },
+{ "rockUpRight", &rockUpRight },
+{ "rockLeftDown", &rockLeftDown },
+{ "rockRightDown", &rockRightDown },
+{ "rockTopLeft", &rockTopLeft },
+{ "rockTopRight", &rockTopRight },
+{ "rockBottomLeft", &rockBottomLeft },
+{ "rockBottomRight", &rockBottomRight },
+{ "rockUpLeftRight", &rockUpLeftRight },
+{ "rockUpLeftDown", &rockUpLeftDown },
+{ "rockUpRightDown", &rockUpRightDown },
+{ "rockLeftRightDown", &rockLeftRightDown },
+{ "rockUpLeftRightDown", &rockUpLeftRightDown }
 };
 
 
@@ -212,7 +249,7 @@ void loadTerrainImg(int type) {
                 }
                 std::string nameOriginal = name;
                 
-                if (type == 1) {
+                if (type == 1 || type == 3) {
                     if (i<1 || (i>=1 && terrain[i - 1][j] != type)) {
                         name += "Up";
                     }
@@ -338,7 +375,25 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     pathBottomRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathBottomRight.gif"));
 
     forest = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/Forest.gif"));
-    rock = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/Rock.gif"));
+    
+    rock = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/Rock.gif"));
+    rockUp = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUp.gif"));
+    rockLeft = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockLeft.gif"));
+    rockRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockRight.gif"));
+    rockDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockDown.gif"));
+    rockUpLeft = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUpLeft.gif"));
+    rockUpRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUpRight.gif"));
+    rockLeftDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockLeftDown.gif"));
+    rockRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockRightDown.gif"));
+    rockTopLeft = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockTopLeft.gif"));
+    rockTopRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockTopRight.gif"));
+    rockBottomLeft = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockBottomLeft.gif"));
+    rockBottomRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockBottomRight.gif"));
+    rockUpLeftRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUpLeftRight.gif"));
+    rockUpLeftDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUpLeftDown.gif"));
+    rockUpRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUpRightDown.gif"));
+    rockLeftRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockLeftRightDown.gif"));
+    rockUpLeftRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUpLeftRightDown.gif"));
 
     while (!done)
     {
@@ -404,7 +459,25 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     pathBottomRight.Release();
 
     forest.Release();
+
     rock.Release();
+    rockUp.Release();
+    rockLeft.Release();
+    rockRight.Release();
+    rockDown.Release();
+    rockUpLeft.Release();
+    rockUpRight.Release();
+    rockLeftDown.Release();
+    rockRightDown.Release();
+    rockTopLeft.Release();
+    rockTopRight.Release();
+    rockBottomLeft.Release();
+    rockBottomRight.Release();
+    rockUpLeftRight.Release();
+    rockUpLeftDown.Release();
+    rockUpRightDown.Release();
+    rockLeftRightDown.Release();
+    rockUpLeftRightDown.Release();
 
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
