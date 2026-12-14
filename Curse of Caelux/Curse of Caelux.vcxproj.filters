@@ -78,4 +78,54 @@
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
+  <ItemGroup>
+    <Image Include="img\Rock.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Grass.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Forest.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassUp.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassBottomLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassBottomRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassLeft GrassDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassRight GrassDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassTopLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassTopRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassUp GrassLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\Path GrassUp GrassRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+  </ItemGroup>
 </Project>

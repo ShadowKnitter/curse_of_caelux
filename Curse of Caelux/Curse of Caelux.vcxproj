@@ -41,6 +41,24 @@
     <ClInclude Include="ImGUI\stb_image.h" />
     <ClInclude Include="map generation.h" />
   </ItemGroup>
+  <ItemGroup>
+    <Image Include="img\Forest.gif" />
+    <Image Include="img\Grass.gif" />
+    <Image Include="img\Path\Path GrassBottomLeft.gif" />
+    <Image Include="img\Path\Path GrassBottomRight.gif" />
+    <Image Include="img\Path\Path GrassDown.gif" />
+    <Image Include="img\Path\Path GrassLeft GrassDown.gif" />
+    <Image Include="img\Path\Path GrassLeft.gif" />
+    <Image Include="img\Path\Path GrassRight GrassDown.gif" />
+    <Image Include="img\Path\Path GrassRight.gif" />
+    <Image Include="img\Path\Path GrassTopLeft.gif" />
+    <Image Include="img\Path\Path GrassTopRight.gif" />
+    <Image Include="img\Path\Path GrassUp GrassLeft.gif" />
+    <Image Include="img\Path\Path GrassUp GrassRight.gif" />
+    <Image Include="img\Path\Path GrassUp.gif" />
+    <Image Include="img\Path\Path.gif" />
+    <Image Include="img\Rock.gif" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>

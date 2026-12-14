@@ -1,27 +1,107 @@
-// main.cpp - Win32 + DirectX11 + Dear ImGui base (working)
+#include <algorithm>
+#include <fstream>
 #include <string>
-
+#include <vector>
+#include <unordered_map>
 #include "map generation.h"
+
 int tileWidth;
 bool open = true;
 
-//gifs
-#include <fstream>
-#include <vector>
+// gifs
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
-//imGUI
+// imGUI
 #include "ImGUI/imgui.h"
 #include "ImGUI/imgui_impl_win32.h"
 #include "ImGUI/imgui_impl_dx11.h"
 
-//backends
+// backends
 #include <tchar.h>
 #include <d3d11.h>
 #include <dxgi.h>
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dxgi.lib")
+
+struct GIFFrame {
+    ID3D11ShaderResourceView* texture = nullptr;
+    float delay = 0.1f; // seconds
+};
+
+struct GIFAnimation {
+    std::vector<GIFFrame> frames;
+    int currentFrame = 0;
+    float frameTime = 0.0f;
+
+    void Update(float deltaTime) {
+        if (frames.empty()) return;
+        frameTime += deltaTime;
+        while (frameTime >= frames[currentFrame].delay) {
+            frameTime -= frames[currentFrame].delay;
+            currentFrame = (currentFrame + 1) % static_cast<int>(frames.size());
+        }
+    }
+
+    ID3D11ShaderResourceView* CurrentTexture() const {
+        if (frames.empty()) return nullptr;
+        return frames[currentFrame].texture;
+    }
+
+    void Release() {
+        for (auto& f : frames) {
+            if (f.texture) {
+                f.texture->Release();
+                f.texture = nullptr;
+            }
+        }
+        frames.clear();
+        currentFrame = 0;
+        frameTime = 0.0f;
+    }
+};
+
+GIFAnimation grass;
+
+GIFAnimation path;
+GIFAnimation pathUp;
+GIFAnimation pathLeft;
+GIFAnimation pathRight;
+GIFAnimation pathDown;
+GIFAnimation pathUpLeft;
+GIFAnimation pathUpRight;
+GIFAnimation pathLeftDown;
+GIFAnimation pathRightDown;
+GIFAnimation pathTopLeft;
+GIFAnimation pathTopRight;
+GIFAnimation pathBottomLeft;
+GIFAnimation pathBottomRight;
+
+GIFAnimation forest;
+GIFAnimation rock;
+
+std::unordered_map<std::string, const GIFAnimation*> terrainAnims = {
+{ "grass", &grass },
+
+{ "path", &path },
+{ "pathUp", &pathUp },
+{ "pathLeft", &pathLeft },
+{ "pathRight", &pathRight },
+{ "pathDown", &pathDown },
+{ "pathUpLeft", &pathUpLeft },
+{ "pathUpRight", &pathUpRight },
+{ "pathLeftDown", &pathLeftDown },
+{ "pathRightDown", &pathRightDown },
+{ "pathTopLeft", &pathTopLeft },
+{ "pathTopRight", &pathTopRight },
+{ "pathBottomLeft", &pathBottomLeft },
+{ "pathBottomRight", &pathBottomRight },
+
+{ "forest", &forest },
+{ "rock", &rock }
+};
+
+
 
 static ID3D11Device* g_pd3dDevice = nullptr;
 static ID3D11DeviceContext* g_pd3dDeviceContext = nullptr;
@@ -34,27 +114,80 @@ static void CreateRenderTarget();
 static void CleanupRenderTarget();
 static LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-void RenderGIFAnimation(float deltaTime);
-void LoadGIF(ID3D11Device* device, const unsigned char* gif_data, size_t gif_size);
-ID3D11ShaderResourceView* CreateTextureFromMemory(ID3D11Device* device, unsigned char* data, int width, int height);
+ID3D11ShaderResourceView* CreateTextureFromMemory(ID3D11Device* device, unsigned char* data, int width, int height) {
+    if (!device || !data || width <= 0 || height <= 0) return nullptr;
 
-void loadTerrainImg(auto type, int num) {
-    LoadGIF(g_pd3dDevice, type.data(), type.size());
+    ID3D11Texture2D* texture = nullptr;
+    D3D11_TEXTURE2D_DESC desc = {};
+    desc.Width = static_cast<UINT>(width);
+    desc.Height = static_cast<UINT>(height);
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
 
-    //create ImGUI frame
-    ImGui_ImplDX11_NewFrame();
-    ImGui_ImplWin32_NewFrame();
-    ImGui::NewFrame();
+    D3D11_SUBRESOURCE_DATA initData = {};
+    initData.pSysMem = data;
+    initData.SysMemPitch = static_cast<UINT>(width * 4);
 
-    //EVERYTHING GOES HERE
+    HRESULT hr = device->CreateTexture2D(&desc, &initData, &texture);
+    if (FAILED(hr) || !texture) return nullptr;
 
+    ID3D11ShaderResourceView* textureView = nullptr;
+    hr = device->CreateShaderResourceView(texture, nullptr, &textureView);
+    texture->Release();
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    return SUCCEEDED(hr) ? textureView : nullptr;
+}
+
+GIFAnimation LoadGIFAnimation(ID3D11Device* device, const std::vector<unsigned char>& gif_bytes) {
+    GIFAnimation anim;
+    if (!device || gif_bytes.empty()) return anim;
+
+    int width = 0, height = 0, frames = 0, components = 0;
+    int* raw_delays = nullptr;
+
+    unsigned char* frame_data = stbi_load_gif_from_memory(
+        gif_bytes.data(),
+        static_cast<int>(gif_bytes.size()),
+        &raw_delays,
+        &width,
+        &height,
+        &frames,
+        &components,
+        4
+    );
+
+    if (!frame_data || frames <= 0 || width <= 0 || height <= 0) {
+        if (raw_delays) stbi_image_free(raw_delays);
+        if (frame_data) stbi_image_free(frame_data);
+        return anim;
+    }
+
+    anim.frames.reserve(static_cast<size_t>(frames));
+    const size_t frame_stride = static_cast<size_t>(width) * static_cast<size_t>(height) * 4;
+
+    for (int i = 0; i < frames; i++) {
+        unsigned char* frame_pixels = frame_data + (static_cast<size_t>(i) * frame_stride);
+        ID3D11ShaderResourceView* srv = CreateTextureFromMemory(device, frame_pixels, width, height);
+
+        // stbi delays are in centiseconds (10 ms); fallback to 0.1s if 0
+        float delay_sec = (raw_delays && raw_delays[i] > 0) ? (raw_delays[i] / 100.0f) : 0.1f;
+        anim.frames.push_back({ srv, delay_sec });
+    }
+
+    if (raw_delays) stbi_image_free(raw_delays);
+    stbi_image_free(frame_data);
+    return anim;
+}
+
+void loadTerrainImg(int type) {
 
     for (int i = 0; i < 10; i++) {
         for (int j = 0; j < 18; j++) {
-            if (terrain[i][j] == num) {
+            if (terrain[i][j] == type) {
                 std::string title = std::to_string(i) + ", " + std::to_string(j);
                 std::string text = std::to_string(terrain[i][j]);
 
@@ -62,20 +195,72 @@ void loadTerrainImg(auto type, int num) {
                 ImGui::SetNextWindowPos(ImVec2(tileWidth*j, tileWidth*i));
                 ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar);
 
-                ImGui::Text(text.c_str());
+                std::string name;
+                switch (type) {
+                    case 0:
+                        name = "grass";
+                        break;
+                    case 1:
+                        name = "path";
+                        break;
+                    case 2:
+                        name = "forest";
+                        break;
+                    case 3:
+                        name = "rock";
+                        break;
+                }
+                std::string nameOriginal = name;
+                
+                if (type == 1) {
+                    if (i<1 || (i>=1 && terrain[i - 1][j] != type)) {
+                        name += "Up";
+                    }
+                    if (j >= 1 && terrain[i][j-1] != type) {
+                        name += "Left";
+                    }
+                    if (j <= 16 && terrain[i][j + 1] != type) {
+                        name += "Right";
+                    }
+                    if (i > 8 || (i <= 8 && terrain[i + 1][j] != type)) {
+                        name += "Down";
+                    }
+                    if (name == nameOriginal) {
+                        if (i < 1 || (i >= 1 && j >= 1 && terrain[i-1][j-1] != type)) {
+                            name += "TopLeft";
+                        }
+                        if (i < 1 || (i >= 1 && j <= 16 && terrain[i-1][j+1] != type)) {
+                            name += "TopRight";
+                        }
+                        if (i > 8 || (i <= 8 && j >= 1 && terrain[i+1][j-1] != type)) {
+                            name += "BottomLeft";
+                        }
+                        if (i > 8 || (i <= 8 && j <= 16 && terrain[i+1][j+1] != type)) {
+                            name += "BottomRight";
+                        }
+                    }
+                }
 
-                if (!type.empty()) {
-                    RenderGIFAnimation(ImGui::GetIO().DeltaTime);
+                auto anim = terrainAnims.find(name);
+
+                if (anim != terrainAnims.end()) {
+                    const GIFAnimation* tileAnim = anim->second; // value from the map (const GIFAnimation*)
+
+                    if (tileAnim != nullptr) {
+                        ImTextureID tex_id = reinterpret_cast<ImTextureID>(tileAnim->CurrentTexture());
+                        if (tex_id) {
+                            ImGui::Image(tex_id, ImVec2(tileWidth, tileWidth));
+                        }
+                    }
+                }
+                else {
+                    // Optional fallback if `name` wasn't found in terrainAnims
                 }
 
                 ImGui::End();
             }
         }
     }
-    ImGui::PopStyleVar(2);
-
-    //Renders
-    ImGui::Render();
 }
 
 std::vector<unsigned char> ReadGifBytes(const char* filePath) {
@@ -100,18 +285,16 @@ std::vector<unsigned char> ReadGifBytes(const char* filePath) {
 
 int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
 {
-    WNDCLASSEX wc = { sizeof(WNDCLASSEX), CS_CLASSDC, WndProc, 0L, 0L,
-                      hInstance, nullptr, nullptr, nullptr, nullptr,
-                      _T("ImGuiBase"), nullptr };
+    WNDCLASSEX wc = { sizeof(WNDCLASSEX), CS_CLASSDC, WndProc, 0L, 0L, hInstance, nullptr, nullptr, nullptr, nullptr, _T("ImGuiBase"), nullptr };
     ::RegisterClassEx(&wc);
 
     HWND hwnd = ::CreateWindow(wc.lpszClassName, _T("Curse of Caelux"),
         WS_OVERLAPPEDWINDOW, 100, 100, 1280, 720,
         nullptr, nullptr, wc.hInstance, nullptr);
-        SetWindowLongPtr(hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
-        int width = GetSystemMetrics(SM_CXSCREEN);
-        int height = width/18*10;
-        SetWindowPos(hwnd, HWND_TOP, 0, 0, width, height, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    SetWindowLongPtr(hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+    int width = GetSystemMetrics(SM_CXSCREEN);
+    int height = width/18*10;
+    SetWindowPos(hwnd, HWND_TOP, 0, 0, width, height, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
 
     if (!CreateDeviceD3D(hwnd))
     {
@@ -127,11 +310,10 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO(); (void)io;
 
-    //Style and Colors
+    // Style and Colors
     ImGui::StyleColorsDark();
     ImGuiStyle& style = ImGui::GetStyle();
-  
-
+    (void)style;
 
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
@@ -139,10 +321,24 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     bool done = false;
     generateMap();
 
-    auto path = ReadGifBytes("Path.gif");
-    auto forest = ReadGifBytes("Forest.gif");
-    auto rock = ReadGifBytes("Rock.gif");
-    auto grass = ReadGifBytes("Grass.gif");
+    grass = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/Grass.gif"));
+
+    path = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/Path.gif"));
+    pathUp = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathUp.gif"));
+    pathLeft = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathLeft.gif"));
+    pathRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathRight.gif"));
+    pathDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathDown.gif"));
+    pathUpLeft = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathUpLeft.gif"));
+    pathUpRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathUpRight.gif"));
+    pathLeftDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathLeftDown.gif"));
+    pathRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathRightDown.gif"));
+    pathTopLeft = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathTopLeft.gif"));
+    pathTopRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathTopRight.gif"));
+    pathBottomLeft = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathBottomLeft.gif"));
+    pathBottomRight = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/path/PathBottomRight.gif"));
+
+    forest = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/Forest.gif"));
+    rock = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/Rock.gif"));
 
     while (!done)
     {
@@ -156,31 +352,32 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
         }
         if (done)
             break;
-
+ 
         tileWidth = io.DisplaySize.x / 18;
 
-        ////create ImGUI frame
-        //ImGui_ImplDX11_NewFrame();
-        //ImGui_ImplWin32_NewFrame();
-        //ImGui::NewFrame();
+        // Create ImGui frame
+        ImGui_ImplDX11_NewFrame();
+        ImGui_ImplWin32_NewFrame();
+        ImGui::NewFrame();
 
-        ////EVERYTHING GOES HERE
-        //tileWidth = io.DisplaySize.x / 18;
+        //EVERYTHING GOES HERE
+        //grassAnim.Update(io.DeltaTime);
+        //path.Update(io.DeltaTime);
+        //forestAnim.Update(io.DeltaTime);
+        //rockAnim.Update(io.DeltaTime);
 
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 
-        //ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-        //ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+        loadTerrainImg(0);
+        loadTerrainImg(1);
+        loadTerrainImg(2);
+        loadTerrainImg(3);
 
-        loadTerrainImg(grass, 0);
-        loadTerrainImg(path, 1);
-        //loadTerrainImg(forest, 2);
-        //loadTerrainImg(rock, 3);
+        ImGui::PopStyleVar(2);
 
-        
-        //ImGui::PopStyleVar(2);
-
-        ////Renders
-        //ImGui::Render();
+        // Render
+        ImGui::Render();
 
         const float clear_color[4] = { 0.08f, 0.08f, 0.10f, 1.0f };
         g_pd3dDeviceContext->OMSetRenderTargets(1, &g_mainRenderTargetView, nullptr);
@@ -189,6 +386,25 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
 
         g_pSwapChain->Present(1, 0);
     }
+
+    grass.Release();
+
+    path.Release();
+    pathUp.Release();
+    pathLeft.Release();
+    pathRight.Release();
+    pathDown.Release();
+    pathUpLeft.Release();
+    pathUpRight.Release();
+    pathLeftDown.Release();
+    pathRightDown.Release();
+    pathTopLeft.Release();
+    pathTopRight.Release();
+    pathBottomLeft.Release();
+    pathBottomRight.Release();
+
+    forest.Release();
+    rock.Release();
 
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
@@ -201,10 +417,8 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     return 0;
 }
 
-
-//ImGUI methods
-static bool CreateDeviceD3D(HWND hWnd)
-{
+// ImGUI methods
+static bool CreateDeviceD3D(HWND hWnd) {
     DXGI_SWAP_CHAIN_DESC sd{};
     sd.BufferCount = 2;
     sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
@@ -237,34 +451,31 @@ static bool CreateDeviceD3D(HWND hWnd)
     return true;
 }
 
-static void CleanupDeviceD3D()
-{
+static void CleanupDeviceD3D() {
     CleanupRenderTarget();
     if (g_pSwapChain) { g_pSwapChain->Release(); g_pSwapChain = nullptr; }
     if (g_pd3dDeviceContext) { g_pd3dDeviceContext->Release(); g_pd3dDeviceContext = nullptr; }
     if (g_pd3dDevice) { g_pd3dDevice->Release(); g_pd3dDevice = nullptr; }
 }
 
-static void CreateRenderTarget()
-{
+static void CreateRenderTarget() {
     ID3D11Texture2D* pBackBuffer = nullptr;
     g_pSwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
-    if (pBackBuffer)
-    {
+    if (pBackBuffer) {
         g_pd3dDevice->CreateRenderTargetView(pBackBuffer, nullptr, &g_mainRenderTargetView);
         pBackBuffer->Release();
     }
 }
 
-static void CleanupRenderTarget()
-{
-    if (g_mainRenderTargetView) { g_mainRenderTargetView->Release(); g_mainRenderTargetView = nullptr; }
+static void CleanupRenderTarget() {
+    if (g_mainRenderTargetView) {
+        g_mainRenderTargetView->Release();
+        g_mainRenderTargetView = nullptr;
+    }
 }
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-static LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
-{
+static LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
         return true;
 
@@ -289,70 +500,4 @@ static LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
     return ::DefWindowProc(hWnd, msg, wParam, lParam);
-}
-
-
-//STB Image methods
-struct GIFFrame {
-    ID3D11ShaderResourceView* texture;
-    float delay;
-};
-
-std::vector<GIFFrame> gifFrames;
-int currentFrame = 0;
-float frameTime = 0.0f;
-
-ID3D11ShaderResourceView* CreateTextureFromMemory(ID3D11Device* device, unsigned char* data, int width, int height) {
-    ID3D11Texture2D* texture = nullptr;
-    D3D11_TEXTURE2D_DESC desc = {};
-    desc.Width = width;
-    desc.Height = height;
-    desc.MipLevels = 1;
-    desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-    desc.SampleDesc.Count = 1;
-    desc.Usage = D3D11_USAGE_DEFAULT;
-    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-
-    D3D11_SUBRESOURCE_DATA initData = {};
-    initData.pSysMem = data;
-    initData.SysMemPitch = width * 4;
-
-    HRESULT hr = device->CreateTexture2D(&desc, &initData, &texture);
-
-    ID3D11ShaderResourceView* textureView = nullptr;
-    hr = device->CreateShaderResourceView(texture, nullptr, &textureView);
-    texture->Release();
-
-    return textureView;
-}
-int* delays = nullptr;
-void LoadGIF(ID3D11Device* device, const unsigned char* gif_data, size_t gif_size) {
-    int width, height, frames, components;
-    unsigned char* frame_data = stbi_load_gif_from_memory(gif_data, gif_size, &delays, &width, &height, &frames, &components, 4);
-
-    for (int i = 0; i < frames; i++) {
-        unsigned char* frame = frame_data + (i * width * height * 4);
-        ID3D11ShaderResourceView* texture = CreateTextureFromMemory(device, frame, width, height);
-        GIFFrame gifFrame = { texture, 0.1f };
-        gifFrames.push_back(gifFrame);
-    }
-
-    stbi_image_free(frame_data);
-}
-
-void RenderGIFAnimation(float deltaTime) {
-    if (gifFrames.empty()) {
-        ImGui::Text("No gif loaded.");
-        return;
-    }
-
-    frameTime += deltaTime;
-
-    if (frameTime >= gifFrames[currentFrame].delay) {
-        frameTime = 0.0f;
-        currentFrame = (currentFrame + 1) % gifFrames.size();
-    }
-
-    ImGui::Image((void*)gifFrames[currentFrame].texture, ImVec2(tileWidth, tileWidth));
 }

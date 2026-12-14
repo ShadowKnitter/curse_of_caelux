@@ -11,6 +11,7 @@ int terrain[10][18]; //{ { 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 },{ 0,1,2
 std::random_device rd;
 std::mt19937 gen(rd());
 
+std::uniform_int_distribution<> pathRow(0, 9);
 std::uniform_int_distribution<> row(0, 9);
 std::uniform_int_distribution<> col(0, 17);
 std::uniform_int_distribution<> terrainNum(2, 5);
@@ -74,12 +75,12 @@ void generateTerrain(int type){
 }
 
 void generatePath(){
-    int currentRow = row(gen);
+    int currentRow = pathRow(gen);
     int currentCol = 0;
 
     terrain[currentRow][currentCol] = 1;
 
-    while(currentCol < 17){
+    while(currentCol < 16){
         switch(direction(gen)){
             case 0:
             case 1:
@@ -93,7 +94,7 @@ void generatePath(){
             case 4:
             case 5:
                 currentRow++;
-                if(currentRow > 10){
+                if(currentRow > 9){
                     currentRow-=2;
                 }
                 break;
@@ -103,35 +104,18 @@ void generatePath(){
         }
         
         terrain[currentRow][currentCol] = 1;
+        terrain[currentRow-1][currentCol] = 1;
+        terrain[currentRow][currentCol+1] = 1;
+        terrain[currentRow-1][currentCol+1] = 1;
     }
 }
 
 void generateMap()
 {
-    
+    //
     generateTerrain(2);
     generateTerrain(3);
 
     generatePath();
 
-    for (int i = 0; i < (sizeof(terrain) / sizeof(terrain[0])); i++){
-        for (int j = 0; j < (sizeof(terrain[0]) / sizeof(terrain[0][0])); j++){
-            switch(terrain[i][j]){
-                case 0:
-                    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), 10);
-                    break;
-                case 1:
-                    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), 14);
-                    break;
-                case 2:
-                    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), 3);
-                    break;
-                case 3:
-                    SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE), 7);
-                    break;
-            }
-            cout << terrain[i][j];
-        }
-        cout << endl;
-    }
 }
