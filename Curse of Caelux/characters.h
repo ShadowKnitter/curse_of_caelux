@@ -52,9 +52,9 @@ struct Character {
 		this->lvl = lvl;
 		this->mvt = mvt;
 
-		this->location[0] = row;
-		this->location[1] = col;
-		charSpots[row][col] = 1;
+		this->location[0] = col;
+		this->location[1] = row;
+		charSpots[col][row] = 1;
 
 		stats["hp"] = hp;
 		stats["str"] = str;
@@ -91,8 +91,8 @@ struct Character {
 				for (int i = 0; i < 10; i++) {
 					if (placeLocation(gen) == 50 || placeNext) {
 						if (terrain[i][j] != 3 && charSpots[i][j] == 0) {
-							location[0] = i;
-							location[1] = j;
+							location[0] = j;
+							location[1] = i;
 							charSpots[i][j] = 1;
 							placeNext = false;
 							placed = true;
@@ -125,9 +125,9 @@ struct Character {
 
 	void updateLocation(int row, int col) {
 		charSpots[location[0]][location[1]] = 0;
-		location[0] = row;
-		location[1] = col;
-		charSpots[row][col] = 1;
+		location[0] = col;
+		location[1] = row;
+		charSpots[col][row] = 1;
 	}
 
 	void takePhysDmg(int dmg) {

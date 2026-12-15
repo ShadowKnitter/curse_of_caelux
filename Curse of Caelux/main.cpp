@@ -190,9 +190,9 @@ ID3D11ShaderResourceView* CreateTextureFromMemory(ID3D11Device* device, unsigned
     return SUCCEEDED(hr) ? textureView : nullptr;
 }
 
-GIFAnimation LoadGIFAnimation(ID3D11Device* device, const std::vector<unsigned char>& gif_bytes) {
+GIFAnimation LoadGIFAnimation(ID3D11Device* device, const std::vector<unsigned char>& gif_bytes, float fixedDelaySec = 0.25f) {
     GIFAnimation anim;
-    if (!device || gif_bytes.empty()) return anim;
+    if (!device || gif_bytes.empty() || fixedDelaySec <= 0.0f) return anim;
 
     int width = 0, height = 0, frames = 0, components = 0;
     int* raw_delays = nullptr;
@@ -221,9 +221,8 @@ GIFAnimation LoadGIFAnimation(ID3D11Device* device, const std::vector<unsigned c
         unsigned char* frame_pixels = frame_data + (static_cast<size_t>(i) * frame_stride);
         ID3D11ShaderResourceView* srv = CreateTextureFromMemory(device, frame_pixels, width, height);
 
-        // stbi delays are in centiseconds (10 ms); fallback to 0.1s if 0
-        float delay_sec = (raw_delays && raw_delays[i] > 0) ? (raw_delays[i] / 100.0f) : 0.1f;
-        anim.frames.push_back({ srv, delay_sec });
+        // Fixed hardcoded duration (in seconds) per frame
+        anim.frames.push_back({ srv, fixedDelaySec });
     }
 
     if (raw_delays) stbi_image_free(raw_delays);
@@ -313,7 +312,7 @@ void loadTerrainImg(int type) {
 void loadCharacterImg(Character character) {
 
     ImGui::SetNextWindowSize(ImVec2(tileWidth, tileWidth));
-    ImGui::SetNextWindowPos(ImVec2(tileWidth * character.location[1], tileWidth * character.location[0]));
+    ImGui::SetNextWindowPos(ImVec2(tileWidth * character.location[0], tileWidth * character.location[1] -5));
   
     ImGui::Begin(character.getName().c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground);
 
@@ -428,7 +427,7 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     rockLeftRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockLeftRightDown.gif"));
     rockUpLeftRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUpLeftRightDown.gif"));
 
-    shadowIdle = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/characters/ShadowIdle.gif"));
+    shadowIdle = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/characters/ShadowIdle.gif"), 0.1f);
     
     while (!done)
     {
