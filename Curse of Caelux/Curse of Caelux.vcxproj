@@ -19,6 +19,8 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="characters.cpp" />
+    <ClCompile Include="expedition.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="ImGUI\imgui.cpp" />
     <ClCompile Include="ImGUI\imgui_demo.cpp" />
@@ -30,6 +32,8 @@
     <ClCompile Include="map generation.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="characters.h" />
+    <ClInclude Include="expedition.h" />
     <ClInclude Include="ImGUI\imconfig.h" />
     <ClInclude Include="ImGUI\imgui.h" />
     <ClInclude Include="ImGUI\imgui_impl_dx11.h" />
@@ -42,6 +46,12 @@
     <ClInclude Include="map generation.h" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="img\Characters\ShadowAttack NO REPEAT.gif" />
+    <Image Include="img\Characters\ShadowAttack.gif" />
+    <Image Include="img\Characters\ShadowDamage NO REPEAT.gif" />
+    <Image Include="img\Characters\ShadowDamage.gif" />
+    <Image Include="img\Characters\ShadowIdle.gif" />
+    <Image Include="img\Characters\ShadowRun.gif" />
     <Image Include="img\Forest.gif" />
     <Image Include="img\Grass.gif" />
     <Image Include="img\Path\Path GrassBottomLeft.gif" />
@@ -57,7 +67,37 @@
     <Image Include="img\Path\Path GrassUp GrassRight.gif" />
     <Image Include="img\Path\Path GrassUp.gif" />
     <Image Include="img\Path\Path.gif" />
+    <Image Include="img\Path\PathBottomLeft.gif" />
+    <Image Include="img\Path\PathBottomRight.gif" />
+    <Image Include="img\Path\PathDown.gif" />
+    <Image Include="img\Path\PathLeft.gif" />
+    <Image Include="img\Path\PathLeftDown.gif" />
+    <Image Include="img\Path\PathRight.gif" />
+    <Image Include="img\Path\PathRightDown.gif" />
+    <Image Include="img\Path\PathTopLeft.gif" />
+    <Image Include="img\Path\PathTopRight.gif" />
+    <Image Include="img\Path\PathUp.gif" />
+    <Image Include="img\Path\PathUpLeft.gif" />
+    <Image Include="img\Path\PathUpRight.gif" />
     <Image Include="img\Rock.gif" />
+    <Image Include="img\Rock\Rock.gif" />
+    <Image Include="img\Rock\RockBottomLeft.gif" />
+    <Image Include="img\Rock\RockBottomRight.gif" />
+    <Image Include="img\Rock\RockDown.gif" />
+    <Image Include="img\Rock\RockLeft.gif" />
+    <Image Include="img\Rock\RockLeftDown.gif" />
+    <Image Include="img\Rock\RockLeftRightDown.gif" />
+    <Image Include="img\Rock\RockRight.gif" />
+    <Image Include="img\Rock\RockRightDown.gif" />
+    <Image Include="img\Rock\RockTopLeft.gif" />
+    <Image Include="img\Rock\RockTopRight.gif" />
+    <Image Include="img\Rock\RockUp.gif" />
+    <Image Include="img\Rock\RockUpLeft.gif" />
+    <Image Include="img\Rock\RockUpLeftDown.gif" />
+    <Image Include="img\Rock\RockUpLeftRight.gif" />
+    <Image Include="img\Rock\RockUpLeftRightDown.gif" />
+    <Image Include="img\Rock\RockUpRight.gif" />
+    <Image Include="img\Rock\RockUpRightDown.gif" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>18.0</VCProjectVersion>

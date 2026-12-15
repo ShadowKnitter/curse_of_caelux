@@ -4,6 +4,8 @@
 #include <vector>
 #include <unordered_map>
 #include "map generation.h"
+#include "characters.h"
+#include "expedition.h"
 
 int tileWidth;
 bool open = true;
@@ -26,7 +28,7 @@ bool open = true;
 
 struct GIFFrame {
     ID3D11ShaderResourceView* texture = nullptr;
-    float delay = 0.1f; // seconds
+    float delay = 3.0f; // seconds
 };
 
 struct GIFAnimation {
@@ -61,6 +63,7 @@ struct GIFAnimation {
     }
 };
 
+//Terrain Assets
 GIFAnimation grass;
 
 GIFAnimation path;
@@ -131,11 +134,19 @@ std::unordered_map<std::string, const GIFAnimation*> terrainAnims = {
 { "rockTopRight", &rockTopRight },
 { "rockBottomLeft", &rockBottomLeft },
 { "rockBottomRight", &rockBottomRight },
-{ "rockUpLeftRight", &rockUpLeftRight },
-{ "rockUpLeftDown", &rockUpLeftDown },
-{ "rockUpRightDown", &rockUpRightDown },
-{ "rockLeftRightDown", &rockLeftRightDown },
+//{ "rockUpLeftRight", &rockUpLeftRight },
+//{ "rockUpLeftDown", &rockUpLeftDown },
+//{ "rockUpRightDown", &rockUpRightDown },
+//{ "rockLeftRightDown", &rockLeftRightDown },
 { "rockUpLeftRightDown", &rockUpLeftRightDown }
+};
+
+
+//Character Assets
+GIFAnimation shadowIdle;
+
+std::unordered_map<std::string, const GIFAnimation*> characterAnims = {
+{ "ShadowIdle", &shadowIdle },
 };
 
 
@@ -221,7 +232,6 @@ GIFAnimation LoadGIFAnimation(ID3D11Device* device, const std::vector<unsigned c
 }
 
 void loadTerrainImg(int type) {
-
     for (int i = 0; i < 10; i++) {
         for (int j = 0; j < 18; j++) {
             if (terrain[i][j] == type) {
@@ -230,7 +240,7 @@ void loadTerrainImg(int type) {
 
                 ImGui::SetNextWindowSize(ImVec2(tileWidth, tileWidth));
                 ImGui::SetNextWindowPos(ImVec2(tileWidth*j, tileWidth*i));
-                ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar);
+                ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBringToFrontOnFocus);
 
                 std::string name;
                 switch (type) {
@@ -291,13 +301,36 @@ void loadTerrainImg(int type) {
                     }
                 }
                 else {
-                    // Optional fallback if `name` wasn't found in terrainAnims
+                    terrain[i][j] = 0;
                 }
 
                 ImGui::End();
             }
         }
     }
+}
+
+void loadCharacterImg(Character character) {
+
+    ImGui::SetNextWindowSize(ImVec2(tileWidth, tileWidth));
+    ImGui::SetNextWindowPos(ImVec2(tileWidth * character.location[1], tileWidth * character.location[0]));
+  
+    ImGui::Begin(character.getName().c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground);
+
+    auto anim = characterAnims.find(character.getName()+character.getCurrentAction());
+
+    if (anim != characterAnims.end()) {
+        const GIFAnimation* charAnim = anim->second; // value from the map (const GIFAnimation*)
+
+        if (charAnim != nullptr) {
+            ImTextureID tex_id = reinterpret_cast<ImTextureID>(charAnim->CurrentTexture());
+            if (tex_id) {
+                ImGui::Image(tex_id, ImVec2(tileWidth, tileWidth));
+            }
+        }
+    }
+
+    ImGui::End();
 }
 
 std::vector<unsigned char> ReadGifBytes(const char* filePath) {
@@ -356,7 +389,7 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     ImGui_ImplDX11_Init(g_pd3dDevice, g_pd3dDeviceContext);
 
     bool done = false;
-    generateMap();
+    newExpedition();
 
     grass = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/Grass.gif"));
 
@@ -395,6 +428,8 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     rockLeftRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockLeftRightDown.gif"));
     rockUpLeftRightDown = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/rock/RockUpLeftRightDown.gif"));
 
+    shadowIdle = LoadGIFAnimation(g_pd3dDevice, ReadGifBytes("img/characters/ShadowIdle.gif"));
+    
     while (!done)
     {
         MSG msg;
@@ -420,14 +455,21 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
         //path.Update(io.DeltaTime);
         //forestAnim.Update(io.DeltaTime);
         //rockAnim.Update(io.DeltaTime);
+        shadowIdle.Update(io.DeltaTime);
+
 
         ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 
-        loadTerrainImg(0);
         loadTerrainImg(1);
         loadTerrainImg(2);
         loadTerrainImg(3);
+        loadTerrainImg(0);
+
+        for (int i = 0; i < numOfEnemies; i++) {
+            loadCharacterImg(enemies[i]);
+        }
+
 
         ImGui::PopStyleVar(2);
 
@@ -478,6 +520,8 @@ int APIENTRY _tWinMain(HINSTANCE hInstance, HINSTANCE, LPTSTR, int)
     rockUpRightDown.Release();
     rockLeftRightDown.Release();
     rockUpLeftRightDown.Release();
+
+    shadowIdle.Release();
 
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();

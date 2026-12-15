@@ -45,6 +45,12 @@
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="characters.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="expedition.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="ImGUI\imstb_truetype.h">
@@ -76,6 +82,12 @@
     </ClInclude>
     <ClInclude Include="ImGUI\stb_image.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="characters.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="expedition.h">
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -125,6 +137,114 @@
       <Filter>Resource Files</Filter>
     </Image>
     <Image Include="img\Path\Path GrassUp GrassRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\Rock.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockBottomLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockBottomRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockLeftDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockLeftRightDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockRightDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockTopLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockTopRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockUp.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockUpLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockUpLeftDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockUpLeftRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockUpLeftRightDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockUpRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Rock\RockUpRightDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathUpRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathBottomLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathBottomRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathLeftDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathRightDown.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathTopLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathTopRight.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathUp.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Path\PathUpLeft.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Characters\ShadowRun.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Characters\ShadowAttack NO REPEAT.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Characters\ShadowAttack.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Characters\ShadowDamage NO REPEAT.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Characters\ShadowDamage.gif">
+      <Filter>Resource Files</Filter>
+    </Image>
+    <Image Include="img\Characters\ShadowIdle.gif">
       <Filter>Resource Files</Filter>
     </Image>
   </ItemGroup>
